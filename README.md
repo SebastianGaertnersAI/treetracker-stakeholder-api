@@ -142,3 +142,31 @@ This command would run a API server locally, and seed some basic data into DB (t
 
 
 
+
+## Project grower assignment trail (Admin Panel integration)
+
+Migration `20261122120000-project-grower-audit` adds `stakeholder.project_grower_event`. `project_grower` remains the current/last membership interval; the event table preserves every new assign/remove/reassign, actor UUID/name, reason, previous interval, timestamp and source. Existing memberships are not backfilled with invented actors. API writes require `manage_projects`, active organization membership, version checks and an idempotency request UUID. Organization transfers record each closed project membership with source `organization_transfer`. Historical sessions and captures are not reassigned.
+
+```mermaid
+erDiagram
+    project ||--o{ project_grower : current_memberships
+    project ||--o{ project_grower_event : history
+    project_grower_event {
+      uuid id PK
+      uuid request_id
+      varchar request_hash
+      uuid project_id FK
+      uuid grower_account_id
+      uuid organization_id FK
+      text action
+      uuid actor_id
+      text actor_name
+      text reason
+      timestamptz previous_joined_at
+      timestamptz previous_left_at
+      text source
+      timestamptz created_at
+    }
+```
+
+The grower UUID refers to `treetracker.grower_account`; the actor UUID is the authenticated Keycloak user. `(request_id,project_id,grower_account_id)` is unique. Applied in dev with rollback rehearsal and disposable fixture tests; production deployment requires reviewed migrations. The down migration drops event history.
