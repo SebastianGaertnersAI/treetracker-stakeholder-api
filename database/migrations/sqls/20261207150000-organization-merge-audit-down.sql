@@ -1,0 +1,1 @@
+DROP TABLE stakeholder.organization_merge_event;
